@@ -50,6 +50,8 @@ public class QuotesNavigationTest {
 
         WebElement passwordInput = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(By.id("login-password"))
+
+
         );
         passwordInput.clear();
         passwordInput.sendKeys(ADMIN_PASSWORD);
