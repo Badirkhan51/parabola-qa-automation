@@ -3,6 +3,7 @@ package utilities;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
+import org.testng.ITestContext;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
 
@@ -12,66 +13,85 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class ScreenshotListener implements ITestListener {
 
     private static final String SCREENSHOT_DIR = "Screenshots";
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-
-    @Override
-    public void onTestSuccess(ITestResult result) {
-        captureScreenshot(result, "PASSED");
-    }
 
     @Override
     public void onTestFailure(ITestResult result) {
-        captureScreenshot(result, "FAILED");
-    }
-
-    private void captureScreenshot(ITestResult result, String status) {
         WebDriver driver = extractDriver(result);
-        if (driver == null) {
-            return;
-        }
+        if (driver instanceof TakesScreenshot takesScreenshot) {
+            try {
+                Path dirPath = Paths.get(SCREENSHOT_DIR);
+                Files.createDirectories(dirPath);
 
-        try {
-            File srcFile = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
-            Path targetDir = Paths.get(SCREENSHOT_DIR);
-            Files.createDirectories(targetDir);
+                String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+                String fileName = result.getName() + "_" + timestamp + ".png";
+                Path destination = dirPath.resolve(fileName);
 
-            String timestamp = LocalDateTime.now().format(FORMATTER);
-            String fileName = result.getName() + "_" + status + "_" + timestamp + ".png";
-            Path destination = targetDir.resolve(fileName);
-
-            Files.copy(srcFile.toPath(), destination);
-            System.out.println("Screenshot saxlanıldı (" + status + "): " + destination.toAbsolutePath());
-        } catch (IOException | ClassCastException e) {
-            System.out.println("Screenshot çəkilərkən xəta baş verdi: " + e.getMessage());
+                File srcFile = takesScreenshot.getScreenshotAs(OutputType.FILE);
+                Files.copy(srcFile.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                System.err.println("Ekran görüntüsü saxlanarkən xəta baş verdi: " + e.getMessage());
+            }
         }
     }
 
     private WebDriver extractDriver(ITestResult result) {
-        Object testInstance = result.getInstance();
-        Class<?> currentClass = testInstance.getClass();
+        Object instance = result.getInstance();
+        if (instance == null) {
+            return null;
+        }
 
-        while (currentClass != null) {
-            for (Field field : currentClass.getDeclaredFields()) {
+        Class<?> clazz = instance.getClass();
+        while (clazz != null) {
+            for (Field field : clazz.getDeclaredFields()) {
                 if (WebDriver.class.isAssignableFrom(field.getType())) {
-                    field.setAccessible(true);
                     try {
-                        Object value = field.get(testInstance);
-                        if (value instanceof WebDriver) {
-                            return (WebDriver) value;
+                        field.setAccessible(true);
+                        Object value = field.get(instance);
+                        if (value instanceof WebDriver webDriver) {
+                            return webDriver;
                         }
                     } catch (IllegalAccessException ignored) {
                     }
                 }
             }
-            currentClass = currentClass.getSuperclass();
+            clazz = clazz.getSuperclass();
         }
         return null;
+    }
+
+    @Override
+    public void onStart(ITestContext context) {
+    }
+
+    @Override
+    public void onFinish(ITestContext context) {
+    }
+
+    @Override
+    public void onTestStart(ITestResult result) {
+    }
+
+    @Override
+    public void onTestSuccess(ITestResult result) {
+    }
+
+    @Override
+    public void onTestSkipped(ITestResult result) {
+    }
+
+    @Override
+    public void onTestFailedButWithinSuccessPercentage(ITestResult result) {
+    }
+
+    @Override
+    public void onTestFailedWithTimeout(ITestResult result) {
+        onTestFailure(result);
     }
 }

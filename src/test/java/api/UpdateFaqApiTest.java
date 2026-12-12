@@ -16,10 +16,10 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
-public class CreateQuoteApiTest {
+public class UpdateFaqApiTest {
 
     private static final String BASE_URL = "https://test.parabola.az";
-    private static final String QUOTES_ENDPOINT = "/parabola/quotes";
+    private static final String FAQ_BY_ID_ENDPOINT = "/parabola/faq/105";
     private static final String BEARER_TOKEN = "61bd6934237aae3e61358902f72ee2510e9983beb8a4b511e239377840a18980";
 
     @BeforeClass
@@ -28,15 +28,15 @@ public class CreateQuoteApiTest {
     }
 
     @Test
-    public void createQuoteShouldReturn201AndCreatedFields() {
-        String quoteText = "Test üçün əlavə edilən nümunə sitat mətni.";
-        String author = "Test Müəllifi";
+    public void updateFaqShouldReturn200AndUpdatedFields() {
+        String updatedQuestion = "Yenilənmiş sual mətni (PUT testi)?";
+        String updatedAnswer = "Yenilənmiş cavab mətni (PUT testi).";
         int displayOrder = 99;
         boolean active = true;
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("quoteText", quoteText);
-        payload.put("author", author);
+        payload.put("question", updatedQuestion);
+        payload.put("answer", updatedAnswer);
         payload.put("displayOrder", displayOrder);
         payload.put("active", active);
 
@@ -46,29 +46,28 @@ public class CreateQuoteApiTest {
                 .accept(ContentType.JSON)
                 .body(payload)
                 .when()
-                .post(QUOTES_ENDPOINT);
+                .put(FAQ_BY_ID_ENDPOINT);
 
         Assert.assertEquals(
                 response.getStatusCode(),
-                201,
-                "201 Created gözlənilirdi, gəldi: " + response.getStatusCode() + " | Body: " + response.getBody().asString()
+                200,
+                "200 OK gözlənilirdi, gəldi: " + response.getStatusCode() + " | Body: " + response.getBody().asString()
         );
 
-        Object id = response.jsonPath().get("id");
-        Assert.assertNotNull(id, "'id' sahəsi null olmamalıdır");
-        Assert.assertEquals(response.jsonPath().getString("quoteText"), quoteText, "'quoteText' uyğun gəlmədi");
-        Assert.assertEquals(response.jsonPath().getString("author"), author, "'author' uyğun gəlmədi");
+        Assert.assertEquals(response.jsonPath().getInt("id"), 105, "'id' sahəsi 105 olmalıdır");
+        Assert.assertEquals(response.jsonPath().getString("question"), updatedQuestion, "'question' yenilənmədi");
+        Assert.assertEquals(response.jsonPath().getString("answer"), updatedAnswer, "'answer' yenilənmədi");
         Assert.assertEquals(response.jsonPath().getInt("displayOrder"), displayOrder, "'displayOrder' uyğun gəlmədi");
         Assert.assertEquals(response.jsonPath().getBoolean("active"), active, "'active' uyğun gəlmədi");
         Assert.assertNotNull(response.jsonPath().get("createdAt"), "'createdAt' sahəsi null olmamalıdır");
     }
 
     @Test
-    public void createQuoteWithBlankFieldsShouldReturn400Or422() throws Exception {
+    public void updateFaqWithBlankFieldsShouldReturn400Or422() throws Exception {
         String blankPayload = """
                 {
-                  "quoteText": "",
-                  "author": "",
+                  "question": "",
+                  "answer": "",
                   "displayOrder": 99,
                   "active": true
                 }
@@ -76,11 +75,11 @@ public class CreateQuoteApiTest {
 
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + QUOTES_ENDPOINT))
+                .uri(URI.create(BASE_URL + FAQ_BY_ID_ENDPOINT))
                 .header("Authorization", "Bearer " + BEARER_TOKEN)
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(blankPayload))
+                .PUT(HttpRequest.BodyPublishers.ofString(blankPayload))
                 .build();
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -88,16 +87,16 @@ public class CreateQuoteApiTest {
 
         Assert.assertTrue(
                 statusCode == 400 || statusCode == 422,
-                "Boş sahələrə 400 və ya 422 gözlənilirdi, gəldi: " + statusCode + " | Body: " + response.body()
+                "Boş sahələrlə PUT FAQ sorğusuna 400 və ya 422 gözlənilirdi, gəldi: " + statusCode + " | Body: " + response.body()
         );
     }
 
     @Test
-    public void createQuoteWithoutTokenShouldReturn401Or403() throws Exception {
-        String validPayload = """
+    public void updateFaqWithoutTokenShouldReturn401Or403() throws Exception {
+        String payload = """
                 {
-                  "quoteText": "Tokensiz sitat testi",
-                  "author": "Test Müəllifi",
+                  "question": "Tokensiz sual yeniləmə?",
+                  "answer": "Tokensiz cavab mətni.",
                   "displayOrder": 99,
                   "active": true
                 }
@@ -105,10 +104,10 @@ public class CreateQuoteApiTest {
 
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + QUOTES_ENDPOINT))
+                .uri(URI.create(BASE_URL + FAQ_BY_ID_ENDPOINT))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(validPayload))
+                .PUT(HttpRequest.BodyPublishers.ofString(payload))
                 .build();
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -116,7 +115,7 @@ public class CreateQuoteApiTest {
 
         Assert.assertTrue(
                 statusCode == 401 || statusCode == 403,
-                "Tokensiz POST sorğusuna 401 və ya 403 gözlənilirdi, gəldi: " + statusCode
+                "Tokensiz PUT FAQ sorğusuna 401 və ya 403 gözlənilirdi, gəldi: " + statusCode
         );
     }
 }
