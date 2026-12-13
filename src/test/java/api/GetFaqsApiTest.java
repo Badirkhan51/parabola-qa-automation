@@ -21,7 +21,7 @@ public class GetFaqsApiTest {
 
     private static final String BASE_URL = "https://test.parabola.az";
     private static final String FAQ_ENDPOINT = "/parabola/faq";
-    private static final String BEARER_TOKEN = "61bd6934237aae3e61358902f72ee2510e9983beb8a4b511e239377840a18980";
+    private static final String BEARER_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NzA1OTcxNiwiZXhwIjoxNzk3MDY2OTE2LCJyb2xlIjoiQURNSU4iLCJhdiI6MTEsImdyYWRlIjoxMSwicmVnaXN0ZXJlZEF0IjoxNzk2NTc2NDA1MjY4LCJlbWFpbCI6InZhZmEuaXNnYW5kYXJAbWFpbC5ydSJ9.TuisYfz_vcsFgCIGVoDgaFAeDb0fco7qaz9zqh0a-vk";
 
     @BeforeClass
     public void setup() {
